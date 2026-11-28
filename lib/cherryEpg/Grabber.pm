@@ -3,6 +3,7 @@ package cherryEpg::Grabber;
 use 5.024;
 use utf8;
 use File::Basename;
+use File::Copy qw();
 use File::Glob ':nocase';
 use File::Rsync;
 use Log::Log4perl qw(get_logger);
@@ -133,7 +134,7 @@ sub move {
 
   return unless -e $source;
 
-  if ( rename( $source, $filePath ) ) {
+  if ( File::Copy::move( $source, $filePath ) ) {
     $logger->info( "import file [$filename]", $self->{channel_id}, undef );
     return 1;
   } else {
