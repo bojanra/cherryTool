@@ -7,8 +7,8 @@ use cherryEpg::EIT;
 use DBI         qw(:sql_types);
 use Digest::MD5 qw(md5_base64);
 use Encode;
-use IPC::Semaphore qw(SEM_UNDO);
-use IPC::SysV      qw(SEM_UNDO S_IRWXU IPC_CREAT ftok);
+use IPC::SysV qw(SEM_UNDO S_IRWXU IPC_CREAT ftok);
+use IPC::Semaphore;
 use JSON::XS;
 use Moo;
 use POSIX qw(ceil);
@@ -107,6 +107,8 @@ sub dropTables {
   return unless $dbh;
 
   $self->_lockdb();
+  $dbh->do('DROP TRIGGER IF EXISTS event_timestamp_insert;');
+  $dbh->do('DROP TRIGGER IF EXISTS event_timestamp_update;');
   $dbh->do('DROP TABLE IF EXISTS channel, eit, event, rule, section, version, log, dictionary, linger;');
   $self->_unlockdb();
 } ## end sub dropTables
@@ -473,12 +475,17 @@ sub listChannel {
   my $dbh = $self->dbh;
   return unless $dbh;
 
-  my $list = $dbh->selectall_arrayref(
-    "SELECT channel_id, name, info FROM channel WHERE 1"
-        . ( defined $channel_id ? " AND channel_id=$channel_id" : "" )
-        . " ORDER BY channel_id",
-    { Slice => {} }
-  );
+  return [] if defined $channel_id && $channel_id !~ /\A[0-9]+\z/;
+
+  my $sql = "SELECT channel_id, name, info FROM channel WHERE 1";
+  my @bind;
+  if ( defined $channel_id ) {
+    $sql .= " AND channel_id = ?";
+    @bind = ($channel_id);
+  }
+  $sql .= " ORDER BY channel_id";
+
+  my $list = $dbh->selectall_arrayref( $sql, { Slice => {} }, @bind );
 
   foreach my $channel (@$list) {
     my $compact = decode_json( $channel->{info} );

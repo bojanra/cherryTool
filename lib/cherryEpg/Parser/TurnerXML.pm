@@ -117,7 +117,7 @@ SWITCH: for ( $element->{Name} ) {
       return;
     };
     /^duration$/i && do {
-      if ( $value =~ /(\d+)/ && $1 > 0) {
+      if ( $value =~ /(\d+)/ && $1 > 0 ) {
         $event->{duration} = $1 * 60;
       } else {
         $self->_error("duration not valid number or 0 [$value]");

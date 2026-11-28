@@ -127,9 +127,18 @@ get '/export/:id.csv' => sub {
   my $channel_id = params->{id};
   my $custom     = params->{custom};
 
+  unless ( defined $channel_id && $channel_id =~ /\A[0-9]+\z/ ) {
+    send_error( "Not allowed", 404 );
+    return;
+  }
+
   my $cherry = cherryEpg->instance();
 
   my $channel = $cherry->epg->listChannel($channel_id)->[0];
+  unless ($channel) {
+    send_error( "Not found", 404 );
+    return;
+  }
 
   response_header( 'Content-Type' => 'text/csv; charset=UTF-8' );
   return $cherry->epg->export2CSV( $channel, $custom );
@@ -695,7 +704,9 @@ post '/ingest/:hash/:id' => sub {
       my $ingester = cherryEpg::Ingester->new( channel => $channel );
 
       foreach my $file ( $upload->@* ) {
-        my $filename = $file->filename;
+        my $filename = $file->filename // '';
+        $filename =~ s{\\}{/}g;
+        $filename =~ s{.*/}{};
         my $tempname = $file->tempname;
         my $cherry   = cherryEpg->instance();
 

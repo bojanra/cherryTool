@@ -122,6 +122,13 @@ Return 1 on success.
 sub move {
   my ( $self, $source, $filename ) = @_;
 
+  return
+         unless defined $filename
+      && length $filename
+      && $filename ne '.'
+      && $filename ne '..'
+      && $filename !~ m{[/\\\x00-\x1f\x7f]};
+
   my $filePath = file( $self->{destination}, $filename );
 
   return unless -e $source;

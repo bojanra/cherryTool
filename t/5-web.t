@@ -4,7 +4,7 @@ use 5.024;
 use File::Path qw(remove_tree);
 use Mojo::Base -strict;
 use Test::Mojo;
-use Test::More tests => 80;
+use Test::More tests => 81;
 use Try::Tiny;
 
 BEGIN {
@@ -194,6 +194,9 @@ ok( scalar(@$success) && !scalar(@$error), "prepare scheme in db" );
   };
   $upload = { file => { content => $content, filename => 'sample.xml' } };
   $t->post_ok( "/ingest/$post/$id" => form => $upload )->status_is(200)->json_is( '/success', 1 );
+
+  my $channels = $cherry->epg->listChannel('1 OR 1=1');
+  is( scalar @$channels, 0, 'channel ID input is not interpreted as SQL' );
 
   $id = 90;
   $t->post_ok( '/service/info' => form => { id => $id } );

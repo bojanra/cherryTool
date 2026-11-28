@@ -1,4 +1,4 @@
-package cherryEpg v2.5.43;
+package cherryEpg v2.5.44;
 
 use 5.024;
 use utf8;
